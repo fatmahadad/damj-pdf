@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دمج — ملفات PDF</title>
+<style>
+  :root { --bg:#0b1220; --card:#141d2f; --line:#243149; --ink:#e8eefc; --dim:#93a3bd; --accent:#a78bfa; --ok:#34d399; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:"Segoe UI", Tahoma, sans-serif; }
+  header { padding:24px 32px 6px; }
+  h1 { margin:0; font-size:26px; letter-spacing:.5px; }
+  p.sub { margin:6px 0 0; color:var(--dim); font-size:14px; }
+  main { padding:16px 32px 30px; max-width:1000px; margin:0 auto; }
+  .tabs { display:flex; gap:8px; margin-bottom:16px; }
+  .tab { padding:10px 20px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--dim); cursor:pointer; font-size:14px; }
+  .tab.on { background:var(--accent); border-color:var(--accent); color:#1c1035; font-weight:700; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .drop { border:2px dashed var(--line); border-radius:12px; padding:26px; text-align:center; color:var(--dim); font-size:14px; transition:.15s; }
+  .drop.over { border-color:var(--accent); color:var(--ink); background:#0f1b2c; }
+  .drop b { color:var(--ink); }
+  .linkbtn { background:none; border:none; color:var(--accent); font:inherit; cursor:pointer; text-decoration:underline; padding:0; }
+  .files { list-style:none; margin:16px 0 0; padding:0; }
+  .files li { display:flex; align-items:center; gap:10px; padding:11px 12px; border:1px solid var(--line); border-radius:10px; background:#0e1726; margin-bottom:8px; }
+  .files .idx { width:22px; height:22px; border-radius:50%; background:#1d2b44; color:var(--dim); font-size:12px; display:flex; align-items:center; justify-content:center; flex:none; }
+  .files .nm { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:13.5px; }
+  .files .mt { color:var(--dim); font-size:12px; white-space:nowrap; }
+  .icon { border:1px solid var(--line); background:transparent; color:var(--dim); border-radius:8px; width:28px; height:28px; cursor:pointer; font-size:13px; line-height:1; }
+  .icon:hover { border-color:var(--accent); color:var(--ink); }
+  .primary { margin-top:16px; width:100%; padding:14px; border-radius:11px; border:none; background:var(--accent); color:#1c1035; font-weight:700; font-size:15px; cursor:pointer; }
+  .primary:disabled { opacity:.4; cursor:default; }
+  .row { display:flex; gap:12px; align-items:flex-end; margin-top:16px; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:220px; }
+  label { display:block; color:var(--dim); font-size:13px; margin-bottom:6px; }
+  input[type=text] { width:100%; padding:11px; border-radius:10px; border:1px solid var(--line); background:#0e1726; color:var(--ink); font-size:15px; font-family:Consolas, monospace; direction:ltr; text-align:start; }
+  .quick { display:flex; gap:8px; margin-top:10px; flex-wrap:wrap; }
+  .quick button { padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:transparent; color:var(--dim); font-size:12.5px; cursor:pointer; }
+  .quick button:hover { border-color:var(--accent); color:var(--ink); }
+  .note { color:#5f7292; font-size:12.5px; margin-top:10px; line-height:1.6; min-height:18px; }
+  .note.err { color:#f87171; }
+  .out { margin-top:16px; border:1px solid var(--line); border-radius:12px; background:#0e1726; padding:14px; display:flex; align-items:center; gap:12px; }
+  .out .info { flex:1; min-width:0; }
+  .out .info .t { font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .out .info .s { color:var(--dim); font-size:12.5px; margin-top:3px; }
+  .dl { border:none; border-radius:10px; padding:10px 16px; background:var(--ok); color:#04231a; font-weight:700; font-size:13.5px; cursor:pointer; }
+  .ghost { margin-top:12px; width:100%; padding:11px; border-radius:10px; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; }
+  .empty { color:#5f7292; font-size:13.5px; text-align:center; padding:18px 0; }
+  footer { padding:0 32px 26px; color:#5f7292; font-size:12.5px; text-align:center; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>دمج</h1>
+  <p class="sub">يجمع ملفات PDF في ملف واحد بترتيبك، ويستخرج صفحات محددة من ملف إلى ملفات جديدة.</p>
+</header>
+<main>
+  <div class="tabs">
+    <button class="tab on" data-tab="merge">دمج ملفات</button>
+    <button class="tab" data-tab="split">تقسيم ملف</button>
+  </div>
+
+  <section class="card" id="panel-merge">
+    <div class="drop" id="mergeDrop"><b>اسحب ملفات PDF هنا</b> أو <button class="linkbtn" id="mergePick">اختر من الجهاز</button>
+      <input id="mergeInput" type="file" accept="application/pdf" multiple hidden>
+    </div>
+    <ul class="files" id="mergeList"></ul>
+    <button class="primary" id="mergeRun" disabled>ادمج الملفات</button>
+    <div class="note" id="mergeNote"></div>
+    <div id="mergeOut"></div>
+  </section>
+
+  <section class="card hide" id="panel-split">
+    <div class="drop" id="splitDrop"><b>اسحب ملف PDF واحدًا هنا</b> أو <button class="linkbtn" id="splitPick">اختر من الجهاز</button>
+      <input id="splitInput" type="file" accept="application/pdf" hidden>
+    </div>
+    <div class="files" style="margin-top:14px"><div id="splitInfo" class="empty">لم يُختر ملف بعد</div></div>
+    <div class="row">
+      <div>
+        <label>الصفحات المطلوبة</label>
+        <input id="spec" type="text" placeholder="1-3, 5, 8-">
+        <div class="quick">
+          <button data-spec="1-3">1-3</button>
+          <button data-spec="1-1">الصفحة الأولى</button>
+          <button data-spec="-" id="lastPage">الصفحة الأخيرة</button>
+          <button data-spec="all">كل الصفحات</button>
+        </div>
+      </div>
+    </div>
+    <button class="primary" id="splitRun" disabled>استخرج الصفحات</button>
+    <div class="note" id="splitNote">كل جزء بين الفواصل يصبح ملفًا مستقلًا. مثال: «1-3, 5» يعطيك ملفًا بالصفحات 1-3 وملفًا بالصفحة 5.</div>
+    <div id="splitOut"></div>
+  </section>
+</main>
+<footer>لا يخرج أي ملف من جهازك: القراءة والكتابة تحدثان داخل البرنامج نفسه.</footer>
+
+<script src="pdf-lib.min.js"></script>
+<script src="damj.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var mergeFiles = [];
+  var splitFile = null;
+  var splitPageCount = 0;
+
+  function escapeHtml(text) {
+    return String(text).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+
+  async function pageCountOf(file) {
+    var bytes = new Uint8Array(await file.arrayBuffer());
+    var doc = await PDFLib.PDFDocument.load(bytes);
+    return doc.getPageCount();
+  }
+
+  function note(el, text, isError) {
+    el.textContent = text || '';
+    el.className = 'note' + (isError ? ' err' : '');
+  }
+
+  function download(blob, name) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
+  }
+
+  // ---------- merge ----------
+  function renderMerge() {
+    $('mergeList').innerHTML = mergeFiles.map(function (item, i) {
+      return '<li><span class="idx">' + (i + 1) + '</span>' +
+        '<span class="nm">' + escapeHtml(item.name) + '</span>' +
+        '<span class="mt">' + (item.pages ? item.pages + ' صفحة' : '…') + ' · ' + Damj.formatBytes(item.size) + '</span>' +
+        (i > 0 ? '<button class="icon" data-up="' + i + '" title="أعلى">↑</button>' : '') +
+        (i < mergeFiles.length - 1 ? '<button class="icon" data-down="' + i + '" title="أسفل">↓</button>' : '') +
+        '<button class="icon" data-rm="' + i + '" title="إزالة">✕</button></li>';
+    }).join('');
+    $('mergeRun').disabled = mergeFiles.length < 2;
+    if (mergeFiles.length === 1) note($('mergeNote'), 'ملف واحد فقط: أضف ملفًا آخر ليصبح للدمج معنى.');
+    else if (mergeFiles.length > 1) note($('mergeNote'), 'الترتيب أعلاه هو ترتيب الصفحات في الملف الناتج.');
+  }
+
+  async function addMergeFiles(fileList) {
+    var list = Array.prototype.slice.call(fileList).filter(function (f) { return /\.pdf$/i.test(f.name) || f.type === 'application/pdf'; });
+    for (var i = 0; i < list.length; i += 1) {
+      var file = list[i];
+      var entry = { name: file.name, size: file.size, file: file, pages: 0 };
+      mergeFiles.push(entry);
+      renderMerge();
+      try {
+        entry.pages = await pageCountOf(file);
+      } catch (err) {
+        note($('mergeNote'), '«' + file.name + '» لا يُقرأ: قد يكون محميًا بكلمة مرور.', true);
+        entry.pages = 0;
+      }
+      renderMerge();
+    }
+  }
+
+  async function runMerge() {
+    var out = $('mergeOut');
+    out.innerHTML = '';
+    $('mergeRun').disabled = true;
+    note($('mergeNote'), 'جاري الدمج…');
+    try {
+      var merged = await PDFLib.PDFDocument.create();
+      for (var i = 0; i < mergeFiles.length; i += 1) {
+        var bytes = new Uint8Array(await mergeFiles[i].file.arrayBuffer());
+        var src = await PDFLib.PDFDocument.load(bytes);
+        var pages = await merged.copyPages(src, src.getPageIndices());
+        pages.forEach(function (page) { merged.addPage(page); });
+      }
+      var data = await merged.save();
+      var blob = new Blob([data], { type: 'application/pdf' });
+      var name = 'merged-' + mergeFiles.length + '-files.pdf';
+      out.innerHTML = '<div class="out"><div class="info"><div class="t">' + escapeHtml(name) + '</div>' +
+        '<div class="s">' + merged.getPageCount() + ' صفحة · ' + Damj.formatBytes(blob.size) + '</div></div>' +
+        '<button class="dl" id="mergeDl">تنزيل</button></div>';
+      $('mergeDl').onclick = function () { download(blob, name); };
+      note($('mergeNote'), 'تم الدمج: ' + mergeFiles.length + ' ملفات في ملف واحد.');
+    } catch (err) {
+      note($('mergeNote'), 'تعذّر الدمج: ' + (err && err.message ? err.message : 'خطأ غير متوقع'), true);
+    }
+    $('mergeRun').disabled = mergeFiles.length < 2;
+  }
+
+  // ---------- split ----------
+  async function setSplitFile(file) {
+    if (!file) return;
+    splitFile = file;
+    splitPageCount = 0;
+    $('splitInfo').className = '';
+    $('splitInfo').innerHTML = '<div style="display:flex;gap:10px;align-items:center"><span class="nm" style="flex:1">' + escapeHtml(file.name) + '</span><span class="mt">' + Damj.formatBytes(file.size) + '</span></div>';
+    try {
+      splitPageCount = await pageCountOf(file);
+      $('splitInfo').innerHTML = '<div style="display:flex;gap:10px;align-items:center"><span class="nm" style="flex:1">' + escapeHtml(file.name) + '</span><span class="mt">' + splitPageCount + ' صفحة · ' + Damj.formatBytes(file.size) + '</span></div>';
+      $('splitRun').disabled = false;
+      note($('splitNote'), 'الملف ' + splitPageCount + ' صفحة. اكتب ما تريد استخراجه.');
+    } catch (err) {
+      note($('splitNote'), 'تعذّر قراءة الملف: قد يكون محميًا بكلمة مرور.', true);
+      $('splitRun').disabled = true;
+    }
+  }
+
+  async function runSplit() {
+    var out = $('splitOut');
+    out.innerHTML = '';
+    var spec = $('spec').value;
+    var parsed = Damj.splitRanges(spec, splitPageCount);
+    if (parsed.error) { note($('splitNote'), parsed.error, true); return; }
+    note($('splitNote'), 'جاري الاستخراج…');
+    try {
+      var bytes = new Uint8Array(await splitFile.arrayBuffer());
+      var src = await PDFLib.PDFDocument.load(bytes);
+      var results = [];
+      for (var i = 0; i < parsed.ranges.length; i += 1) {
+        var range = parsed.ranges[i];
+        var doc = await PDFLib.PDFDocument.create();
+        var pages = await doc.copyPages(src, range.pages.map(function (p) { return p - 1; }));
+        pages.forEach(function (page) { doc.addPage(page); });
+        var data = await doc.save();
+        results.push({
+          name: Damj.outputName(splitFile.name, range.label, i),
+          blob: new Blob([data], { type: 'application/pdf' }),
+          pages: range.pages.length
+        });
+      }
+      out.innerHTML = results.map(function (r, i) {
+        return '<div class="out"><div class="info"><div class="t">' + escapeHtml(r.name) + '</div>' +
+          '<div class="s">' + r.pages + ' صفحة · ' + Damj.formatBytes(r.blob.size) + '</div></div>' +
+          '<button class="dl" data-i="' + i + '">تنزيل</button></div>';
+      }).join('') + (results.length > 1 ? '<button class="ghost" id="splitAll">نزّل كل الملفات</button>' : '');
+      out.querySelectorAll('.dl').forEach(function (button) {
+        button.onclick = function () { var r = results[Number(button.dataset.i)]; download(r.blob, r.name); };
+      });
+      if ($('splitAll')) {
+        $('splitAll').onclick = function () {
+          results.forEach(function (r, i) { setTimeout(function () { download(r.blob, r.name); }, i * 400); });
+        };
+      }
+      note($('splitNote'), 'تم: ' + results.length + ' ملف من ' + splitPageCount + ' صفحة.');
+    } catch (err) {
+      note($('splitNote'), 'تعذّر الاستخراج: ' + (err && err.message ? err.message : 'خطأ غير متوقع'), true);
+    }
+  }
+
+  // ---------- wiring ----------
+  document.querySelectorAll('.tab').forEach(function (tab) {
+    tab.onclick = function () {
+      document.querySelectorAll('.tab').forEach(function (t) { t.classList.remove('on'); });
+      tab.classList.add('on');
+      $('panel-merge').classList.toggle('hide', tab.dataset.tab !== 'merge');
+      $('panel-split').classList.toggle('hide', tab.dataset.tab !== 'split');
+    };
+  });
+
+  $('mergePick').onclick = function () { $('mergeInput').click(); };
+  $('mergeInput').onchange = function (e) { addMergeFiles(e.target.files); e.target.value = ''; };
+  $('mergeList').addEventListener('click', function (event) {
+    var up = event.target.closest('[data-up]');
+    var down = event.target.closest('[data-down]');
+    var rm = event.target.closest('[data-rm]');
+    if (up) { var i = Number(up.dataset.up); var tmp = mergeFiles[i - 1]; mergeFiles[i - 1] = mergeFiles[i]; mergeFiles[i] = tmp; renderMerge(); }
+    if (down) { var j = Number(down.dataset.down); var t2 = mergeFiles[j + 1]; mergeFiles[j + 1] = mergeFiles[j]; mergeFiles[j] = t2; renderMerge(); }
+    if (rm) { mergeFiles.splice(Number(rm.dataset.rm), 1); $('mergeOut').innerHTML = ''; renderMerge(); }
+  });
+  $('mergeRun').onclick = runMerge;
+  var md = $('mergeDrop');
+  md.addEventListener('dragover', function (e) { e.preventDefault(); md.classList.add('over'); });
+  md.addEventListener('dragleave', function () { md.classList.remove('over'); });
+  md.addEventListener('drop', function (e) {
+    e.preventDefault();
+    md.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files) addMergeFiles(e.dataTransfer.files);
+  });
+
+  $('splitPick').onclick = function () { $('splitInput').click(); };
+  $('splitInput').onchange = function (e) { setSplitFile(e.target.files[0]); e.target.value = ''; };
+  var sd = $('splitDrop');
+  sd.addEventListener('dragover', function (e) { e.preventDefault(); sd.classList.add('over'); });
+  sd.addEventListener('dragleave', function () { sd.classList.remove('over'); });
+  sd.addEventListener('drop', function (e) {
+    e.preventDefault();
+    sd.classList.remove('over');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) setSplitFile(e.dataTransfer.files[0]);
+  });
+  document.querySelectorAll('.quick button').forEach(function (button) {
+    button.onclick = function () {
+      var spec = button.dataset.spec;
+      if (spec === '-') spec = splitPageCount ? splitPageCount + '-' : '1-';
+      $('spec').value = spec;
+    };
+  });
+  $('splitRun').onclick = runSplit;
+
+  renderMerge();
+
+  // The demo builds two small PDFs in the page and runs the same merge.
+  async function samplePdf(name, title, count, color) {
+    var doc = await PDFLib.PDFDocument.create();
+    var bold = await doc.embedFont(PDFLib.StandardFonts.HelveticaBold);
+    var body = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+    for (var i = 1; i <= count; i += 1) {
+      var page = doc.addPage([595, 842]);
+      page.drawRectangle({ x: 0, y: 762, width: 595, height: 80, color: PDFLib.rgb(color[0], color[1], color[2]) });
+      page.drawText(title, { x: 48, y: 792, size: 20, font: bold, color: PDFLib.rgb(1, 1, 1) });
+      page.drawText('Page ' + i + ' of ' + count, { x: 48, y: 700, size: 14, font: body, color: PDFLib.rgb(0.2, 0.2, 0.2) });
+      page.drawText('Data Structures and Algorithms', { x: 48, y: 670, size: 12, font: body, color: PDFLib.rgb(0.45, 0.45, 0.45) });
+      page.drawRectangle({ x: 48, y: 120, width: 500, height: 500, borderColor: PDFLib.rgb(0.85, 0.85, 0.9), borderWidth: 1 });
+      for (var l = 0; l < 12; l += 1) {
+        page.drawRectangle({ x: 70, y: 560 - l * 38, width: 380 - (l % 4) * 40, height: 8, color: PDFLib.rgb(0.88, 0.89, 0.93) });
+      }
+    }
+    var bytes = await doc.save();
+    return new File([bytes], name, { type: 'application/pdf' });
+  }
+
+  if (location.search.indexOf('demo=1') >= 0) {
+    Promise.all([
+      samplePdf('lecture-01.pdf', 'Lecture 1 - Arrays', 3, [0.16, 0.18, 0.45]),
+      samplePdf('lecture-02.pdf', 'Lecture 2 - Trees', 2, [0.36, 0.24, 0.6])
+    ]).then(function (files) {
+      return addMergeFiles(files);
+    }).then(runMerge);
+  }
+
+})();
+</script>
+</body>
+</html>
